@@ -59,7 +59,4 @@ const updateStudentSchema = {
   minProperties: 1,
 };
 
-module.exports = {
-  createStudentSchema,
-  updateStudentSchema,
-};
+export { createStudentSchema, updateStudentSchema };

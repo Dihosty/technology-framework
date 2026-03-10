@@ -36,11 +36,4 @@ function remove(id) {
   return students.length < initialLength;
 }
 
-module.exports = {
-  findAll,
-  findById,
-  findByCourse,
-  create,
-  update,
-  remove,
-};
+export { findAll, findById, findByCourse, create, update, remove };

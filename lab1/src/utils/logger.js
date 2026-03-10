@@ -1,4 +1,4 @@
-const config = require('#config');
+import config from '#config';
 
 function logRequest(req, statusCode) {
   const agent = req.headers['user-agent'];
@@ -21,8 +21,4 @@ function logInfo(message) {
   console.log(message);
 }
 
-module.exports = {
-  logRequest,
-  logError,
-  logInfo,
-};
+export { logRequest, logError, logInfo };

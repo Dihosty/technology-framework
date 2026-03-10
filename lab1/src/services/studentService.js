@@ -1,4 +1,4 @@
-const studentRepository = require('#data/studentRepository');
+import * as studentRepository from '#data/studentRepository';
 
 function getAllStudents(course = null) {
   if (course) {
@@ -23,7 +23,7 @@ function deleteStudent(id) {
   return studentRepository.remove(id);
 }
 
-module.exports = {
+export {
   getAllStudents,
   getStudentById,
   createStudent,

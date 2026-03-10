@@ -10,6 +10,4 @@ const getStudentsQuerySchema = {
   additionalProperties: false,
 };
 
-module.exports = {
-  getStudentsQuerySchema,
-};
+export { getStudentsQuerySchema };

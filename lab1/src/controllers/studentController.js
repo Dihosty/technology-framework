@@ -1,16 +1,16 @@
-const studentService = require('#services/studentService');
-const { parseBody } = require('#utils/bodyParser');
-const { sendSuccess, sendError } = require('#utils/response');
-const {
+import * as studentService from '#services/studentService';
+import { parseBody } from '#utils/bodyParser';
+import { sendSuccess, sendError } from '#utils/response';
+import {
   validate,
   formatErrors,
   getStudentsQuerySchema,
   createStudentSchema,
   updateStudentSchema,
   studentIdParamSchema,
-} = require('#validators');
-const httpStatus = require('#constants/httpStatus');
-const messages = require('#constants/messages');
+} from '#validators';
+import * as httpStatus from '#constants/httpStatus';
+import * as messages from '#constants/messages';
 
 function getStudents(req, res, queryParams) {
   // Validate query
@@ -98,9 +98,4 @@ function deleteStudent(req, res, idParam) {
   sendSuccess(res, { message: messages.STUDENT_REMOVED }, httpStatus.OK);
 }
 
-module.exports = {
-  getStudents,
-  createStudent,
-  updateStudent,
-  deleteStudent,
-};
+export { getStudents, createStudent, updateStudent, deleteStudent };

@@ -1,6 +1,7 @@
 {
   "name": "program",
   "version": "1.0.0",
+  "type": "module",
   "main": "index.js",
   "imports": {
     "#config": "./src/config/index.js",

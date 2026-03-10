@@ -21,6 +21,4 @@ function parseBody(req) {
   });
 }
 
-module.exports = {
-  parseBody,
-};
+export { parseBody };

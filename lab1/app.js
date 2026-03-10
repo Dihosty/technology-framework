@@ -1,8 +1,8 @@
-const { createServer } = require('node:http');
-const config = require('#config');
-const router = require('#routes');
-const { logRequest, logError, logInfo } = require('#utils/logger');
-const messages = require('#constants/messages');
+import { createServer } from 'node:http';
+import config from '#config';
+import router from '#routes';
+import { logRequest, logError, logInfo } from '#utils/logger';
+import * as messages from '#constants/messages';
 
 /**
  * Create HTTP server with router

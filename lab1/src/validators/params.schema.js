@@ -11,6 +11,4 @@ const studentIdParamSchema = {
   additionalProperties: false,
 };
 
-module.exports = {
-  studentIdParamSchema,
-};
+export { studentIdParamSchema };

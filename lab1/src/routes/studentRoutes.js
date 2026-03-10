@@ -1,9 +1,9 @@
-const {
+import {
   getStudents,
   createStudent,
   updateStudent,
   deleteStudent,
-} = require('#controllers/studentController');
+} from '#controllers/studentController';
 
 function handleStudentRoutes(req, res, method, pathname, queryParams) {
   // GET /students
@@ -35,6 +35,4 @@ function handleStudentRoutes(req, res, method, pathname, queryParams) {
   return false;
 }
 
-module.exports = {
-  handleStudentRoutes,
-};
+export { handleStudentRoutes };

@@ -1,5 +1,5 @@
-const { loadEnvFile } = require('./envLoader');
-const { validate, formatErrors, configSchema } = require('#validators');
+import { loadEnvFile } from './envLoader.js';
+import { validate, formatErrors, configSchema } from '#validators';
 
 // Load variables
 loadEnvFile();
@@ -21,7 +21,7 @@ if (!valid) {
 }
 
 // Export configuration
-module.exports = {
+export default {
   PORT: Number(envConfig.PORT),
   HOSTNAME: envConfig.HOSTNAME,
   NODE_ENV: envConfig.NODE_ENV,

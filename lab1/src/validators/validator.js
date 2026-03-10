@@ -1,4 +1,4 @@
-const Ajv = require('ajv');
+import Ajv from 'ajv';
 
 const ajv = new Ajv({
   allErrors: true,
@@ -30,8 +30,4 @@ function formatErrors(errors) {
     .join('; ');
 }
 
-module.exports = {
-  validate,
-  formatErrors,
-  ajv,
-};
+export { validate, formatErrors, ajv };

@@ -1,7 +1,7 @@
-const { handleHealthRoutes } = require('#routes/healthRoutes');
-const { handleStudentRoutes } = require('#routes/studentRoutes');
-const { sendError } = require('#utils/response');
-const httpStatus = require('#constants/httpStatus');
+import { handleHealthRoutes } from '#routes/healthRoutes';
+import { handleStudentRoutes } from '#routes/studentRoutes';
+import { sendError } from '#utils/response';
+import * as httpStatus from '#constants/httpStatus';
 
 //Main router to handle all routes
 function router(req, res) {
@@ -26,4 +26,4 @@ function router(req, res) {
   sendError(res, 'Route not found', httpStatus.NOT_FOUND);
 }
 
-module.exports = router;
+export default router;

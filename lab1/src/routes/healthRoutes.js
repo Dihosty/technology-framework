@@ -1,4 +1,4 @@
-const { getHealth } = require('#controllers/healthController');
+import { getHealth } from '#controllers/healthController';
 
 function handleHealthRoutes(req, res, method, pathname) {
   if (method === 'GET' && pathname === '/health') {
@@ -8,6 +8,4 @@ function handleHealthRoutes(req, res, method, pathname) {
   return false;
 }
 
-module.exports = {
-  handleHealthRoutes,
-};
+export { handleHealthRoutes };

@@ -1,5 +1,5 @@
-const { sendSuccess } = require('#utils/response');
-const httpStatus = require('#constants/httpStatus');
+import { sendSuccess } from '#utils/response';
+import * as httpStatus from '#constants/httpStatus';
 
 function getHealth(req, res) {
   const healthData = {
@@ -13,6 +13,4 @@ function getHealth(req, res) {
   sendSuccess(res, healthData, httpStatus.OK);
 }
 
-module.exports = {
-  getHealth,
-};
+export { getHealth };

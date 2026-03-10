@@ -1,13 +1,11 @@
-module.exports = {
-  VALIDATION_ERROR: 'Validation failed',
-  INVALID_JSON: 'Invalid JSON',
-  NOT_FOUND: 'Not found',
-  STUDENT_REMOVED: 'Student removed',
-  SERVER_STARTED: 'Server running at http://%s:%d',
-  SHUTDOWN_SIGNAL: 'Received %s. Shutting down...',
-  SHUTDOWN_SUCCESS: 'Server closed successfully',
-  SHUTDOWN_FORCED: 'Forcing shutdown...',
-  SHUTDOWN_ERROR: 'Shutdown error:',
-  UNCAUGHT_EXCEPTION: 'Uncaught Exception:',
-  UNHANDLED_REJECTION: 'Unhandled Rejection:',
-};
+export const VALIDATION_ERROR = 'Validation failed';
+export const INVALID_JSON = 'Invalid JSON';
+export const NOT_FOUND = 'Not found';
+export const STUDENT_REMOVED = 'Student removed';
+export const SERVER_STARTED = 'Server running at http://%s:%d';
+export const SHUTDOWN_SIGNAL = 'Received %s. Shutting down...';
+export const SHUTDOWN_SUCCESS = 'Server closed successfully';
+export const SHUTDOWN_FORCED = 'Forcing shutdown...';
+export const SHUTDOWN_ERROR = 'Shutdown error:';
+export const UNCAUGHT_EXCEPTION = 'Uncaught Exception:';
+export const UNHANDLED_REJECTION = 'Unhandled Rejection:';

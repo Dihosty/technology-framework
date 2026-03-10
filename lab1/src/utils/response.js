@@ -12,8 +12,4 @@ function sendError(res, message, statusCode = 400) {
   sendJson(res, statusCode, { error: message });
 }
 
-module.exports = {
-  sendJson,
-  sendSuccess,
-  sendError,
-};
+export { sendJson, sendSuccess, sendError };
