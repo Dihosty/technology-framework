@@ -4,35 +4,60 @@ import {
   updateStudent,
   deleteStudent,
 } from '#controllers/studentController';
+import {
+  getStudentsQuerySchema,
+  createStudentBodySchema,
+  updateStudentBodySchema,
+  studentIdParamSchema,
+  studentListResponseSchema,
+  studentResponseSchema,
+  deleteStudentResponseSchema,
+  errorResponseSchema,
+} from '#schemas/student.schema';
 
-function handleStudentRoutes(req, res, method, pathname, queryParams) {
-  // GET /students
-  if (method === 'GET' && pathname === '/students') {
-    getStudents(req, res, queryParams);
-    return true;
-  }
+async function studentRoutes(fastify) {
+  fastify.get('/students', {
+    schema: {
+      querystring: getStudentsQuerySchema,
+      response: {
+        200: studentListResponseSchema,
+      },
+    },
+    handler: getStudents,
+  });
 
-  // POST /students
-  if (method === 'POST' && pathname === '/students') {
-    createStudent(req, res);
-    return true;
-  }
+  fastify.post('/students', {
+    schema: {
+      body: createStudentBodySchema,
+      response: {
+        201: studentResponseSchema,
+      },
+    },
+    handler: createStudent,
+  });
 
-  // PATCH /students/:id
-  if (method === 'PATCH' && pathname.startsWith('/students/')) {
-    const idParam = pathname.split('/')[2];
-    updateStudent(req, res, idParam);
-    return true;
-  }
+  fastify.patch('/students/:id', {
+    schema: {
+      params: studentIdParamSchema,
+      body: updateStudentBodySchema,
+      response: {
+        200: studentResponseSchema,
+        404: errorResponseSchema,
+      },
+    },
+    handler: updateStudent,
+  });
 
-  // DELETE /students/:id
-  if (method === 'DELETE' && pathname.startsWith('/students/')) {
-    const idParam = pathname.split('/')[2];
-    deleteStudent(req, res, idParam);
-    return true;
-  }
-
-  return false;
+  fastify.delete('/students/:id', {
+    schema: {
+      params: studentIdParamSchema,
+      response: {
+        200: deleteStudentResponseSchema,
+        404: errorResponseSchema,
+      },
+    },
+    handler: deleteStudent,
+  });
 }
 
-export { handleStudentRoutes };
+export default studentRoutes;

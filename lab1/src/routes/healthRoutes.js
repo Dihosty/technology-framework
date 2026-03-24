@@ -1,11 +1,32 @@
-import { getHealth } from '#controllers/healthController';
+import {
+  getHealth,
+  getHealthDetails,
+  verifyAdminApiKey,
+} from '#controllers/healthController';
+import {
+  healthResponseSchema,
+  healthDetailsResponseSchema,
+} from '#schemas/health.schema';
 
-function handleHealthRoutes(req, res, method, pathname) {
-  if (method === 'GET' && pathname === '/health') {
-    getHealth(req, res);
-    return true;
-  }
-  return false;
+async function healthRoutes(fastify) {
+  fastify.get('/health', {
+    schema: {
+      response: {
+        200: healthResponseSchema,
+      },
+    },
+    handler: getHealth,
+  });
+
+  fastify.get('/health/details', {
+    onRequest: [verifyAdminApiKey],
+    schema: {
+      response: {
+        200: healthDetailsResponseSchema,
+      },
+    },
+    handler: getHealthDetails,
+  });
 }
 
-export { handleHealthRoutes };
+export default healthRoutes;

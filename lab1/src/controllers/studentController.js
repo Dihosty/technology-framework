@@ -1,101 +1,39 @@
 import * as studentService from '#services/studentService';
-import { parseBody } from '#utils/bodyParser';
-import { sendSuccess, sendError } from '#utils/response';
-import {
-  validate,
-  formatErrors,
-  getStudentsQuerySchema,
-  createStudentSchema,
-  updateStudentSchema,
-  studentIdParamSchema,
-} from '#validators';
-import * as httpStatus from '#constants/httpStatus';
 import * as messages from '#constants/messages';
 
-function getStudents(req, res, queryParams) {
-  // Validate query
-  const queryObject = Object.fromEntries(queryParams.entries());
-  const { valid, errors } = validate(getStudentsQuerySchema, queryObject);
-
-  if (!valid) {
-    return sendError(res, formatErrors(errors), httpStatus.BAD_REQUEST);
-  }
-
-  const course = queryParams.get('course');
+function getStudents(request) {
+  const course = request.query.course;
   const students = studentService.getAllStudents(course);
-
-  sendSuccess(res, students, httpStatus.OK);
+  return students;
 }
 
-async function createStudent(req, res) {
-  try {
-    const data = await parseBody(req);
-
-    // Validate body
-    const { valid, errors } = validate(createStudentSchema, data);
-
-    if (!valid) {
-      return sendError(res, formatErrors(errors), httpStatus.BAD_REQUEST);
-    }
-
-    const newStudent = studentService.createStudent(data);
-    sendSuccess(res, newStudent, httpStatus.CREATED);
-  } catch (err) {
-    sendError(res, messages.INVALID_JSON, httpStatus.BAD_REQUEST);
-  }
+async function createStudent(request, reply) {
+  const newStudent = studentService.createStudent(request.body);
+  reply.code(201);
+  return newStudent;
 }
 
-async function updateStudent(req, res, idParam) {
-  const paramsValidation = validate(studentIdParamSchema, { id: idParam });
-  if (!paramsValidation.valid) {
-    return sendError(
-      res,
-      formatErrors(paramsValidation.errors),
-      httpStatus.BAD_REQUEST,
-    );
-  }
-
-  const id = Number(idParam);
+async function updateStudent(request, reply) {
+  const id = request.params.id;
 
   const student = studentService.getStudentById(id);
   if (!student) {
-    return sendError(res, messages.NOT_FOUND, httpStatus.NOT_FOUND);
+    return reply.notFound(messages.NOT_FOUND);
   }
 
-  try {
-    const updates = await parseBody(req);
-
-    const { valid, errors } = validate(updateStudentSchema, updates);
-
-    if (!valid) {
-      return sendError(res, formatErrors(errors), httpStatus.BAD_REQUEST);
-    }
-
-    const updatedStudent = studentService.updateStudent(id, updates);
-    sendSuccess(res, updatedStudent, httpStatus.OK);
-  } catch (err) {
-    sendError(res, messages.INVALID_JSON, httpStatus.BAD_REQUEST);
-  }
+  const updatedStudent = studentService.updateStudent(id, request.body);
+  return updatedStudent;
 }
 
-function deleteStudent(req, res, idParam) {
-  const paramsValidation = validate(studentIdParamSchema, { id: idParam });
-  if (!paramsValidation.valid) {
-    return sendError(
-      res,
-      formatErrors(paramsValidation.errors),
-      httpStatus.BAD_REQUEST,
-    );
-  }
-
-  const id = Number(idParam);
+function deleteStudent(request, reply) {
+  const id = request.params.id;
   const deleted = studentService.deleteStudent(id);
 
   if (!deleted) {
-    return sendError(res, messages.NOT_FOUND, httpStatus.NOT_FOUND);
+    return reply.notFound(messages.NOT_FOUND);
   }
 
-  sendSuccess(res, { message: messages.STUDENT_REMOVED }, httpStatus.OK);
+  return { message: messages.STUDENT_REMOVED };
 }
 
 export { getStudents, createStudent, updateStudent, deleteStudent };

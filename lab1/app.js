@@ -1,63 +1,104 @@
-import { createServer } from 'node:http';
-import config from '#config';
-import router from '#routes';
-import { logRequest, logError, logInfo } from '#utils/logger';
+import Fastify from 'fastify';
+import cors from '@fastify/cors';
+import helmet from '@fastify/helmet';
+import sensible from '@fastify/sensible';
+import { loadConfig } from '#config';
+import routes from '#routes';
 import * as messages from '#constants/messages';
 
-/**
- * Create HTTP server with router
- */
-const server = createServer((req, res) => {
-  const originalEnd = res.end;
+const config = await loadConfig();
 
-  // Override res.end to log request after response
-  res.end = function (...args) {
-    logRequest(req, res.statusCode);
-    originalEnd.apply(res, args);
-  };
-
-  router(req, res);
+const fastify = Fastify({
+  logger:
+    config.NODE_ENV === 'development'
+      ? {
+          level: 'info',
+          transport: {
+            target: 'pino-pretty',
+            options: {
+              colorize: true,
+              translateTime: 'HH:MM:ss',
+            },
+          },
+        }
+      : { level: 'error' },
 });
 
-function gracefulShutdown(signal) {
-  logInfo(messages.SHUTDOWN_SIGNAL.replace('%s', signal));
+fastify.decorate('config', config);
 
-  server.close((err) => {
-    if (err) {
-      logError(messages.SHUTDOWN_ERROR, err);
-      process.exit(1);
-    }
-    logInfo(messages.SHUTDOWN_SUCCESS);
-    process.exit(0);
-  });
+await fastify.register(sensible);
+await fastify.register(cors, {
+  origin: config.NODE_ENV === 'development' ? '*' : config.CORS_ORIGIN,
+  methods: ['GET', 'POST', 'PATCH', 'DELETE'],
+});
+await fastify.register(helmet, { global: true });
 
-  setTimeout(() => {
-    logError(messages.SHUTDOWN_FORCED);
+fastify.addHook('onClose', async (instance) => {
+  instance.log.info(messages.SHUTDOWN_SUCCESS);
+});
+
+fastify.setErrorHandler((error, request, reply) => {
+  request.log.error({ err: error }, messages.HANDLER_ERROR);
+
+  if (error.validation) {
+    reply.badRequest(error.message);
+    return;
+  }
+
+  const statusCode = error.statusCode ?? 500;
+  const message =
+    statusCode >= 500 ? messages.INTERNAL_SERVER_ERROR : error.message;
+
+  reply.code(statusCode).send({ error: message });
+});
+
+await fastify.register(routes);
+
+async function gracefulShutdown(signal) {
+  fastify.log.info(messages.SHUTDOWN_SIGNAL.replace('%s', signal));
+
+  const forcedShutdownTimer = setTimeout(() => {
+    fastify.log.error(messages.SHUTDOWN_FORCED);
     process.exit(1);
   }, 10000);
+
+  try {
+    await fastify.close();
+    clearTimeout(forcedShutdownTimer);
+    process.exit(0);
+  } catch (err) {
+    fastify.log.error({ err }, messages.SHUTDOWN_ERROR);
+    process.exit(1);
+  }
 }
 
-// Signals
-process.on('SIGINT', () => gracefulShutdown('SIGINT'));
-process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => {
+  void gracefulShutdown('SIGINT');
+});
 
-// error handlers
+process.on('SIGTERM', () => {
+  void gracefulShutdown('SIGTERM');
+});
+
 process.on('uncaughtException', (err) => {
-  logError(messages.UNCAUGHT_EXCEPTION, err);
-  gracefulShutdown('uncaughtException');
+  fastify.log.error({ err }, messages.UNCAUGHT_EXCEPTION);
+  void gracefulShutdown('uncaughtException');
 });
 
 process.on('unhandledRejection', (err) => {
-  logError(messages.UNHANDLED_REJECTION, err);
-  gracefulShutdown('unhandledRejection');
+  fastify.log.error({ err }, messages.UNHANDLED_REJECTION);
+  void gracefulShutdown('unhandledRejection');
 });
 
-// Start server
-server.listen(config.PORT, config.HOSTNAME, () => {
-  logInfo(
+try {
+  await fastify.listen({ port: config.PORT, host: config.HOSTNAME });
+  fastify.log.info(
     messages.SERVER_STARTED.replace('%s', config.HOSTNAME).replace(
       '%d',
       config.PORT,
     ),
   );
-});
+} catch (err) {
+  fastify.log.error({ err }, messages.STARTUP_ERROR);
+  process.exit(1);
+}
