@@ -1,8 +1,12 @@
 import {
   getStudents,
+  getStudentById,
   createStudent,
   updateStudent,
   deleteStudent,
+  exportStudents,
+  importStudents,
+  uploadStudentImage,
 } from '#controllers/studentController';
 import {
   getStudentsQuerySchema,
@@ -12,6 +16,8 @@ import {
   studentListResponseSchema,
   studentResponseSchema,
   deleteStudentResponseSchema,
+  importStudentResponseSchema,
+  exportStudentResponseSchema,
   errorResponseSchema,
 } from '#schemas/student.schema';
 
@@ -36,6 +42,15 @@ async function studentRoutes(fastify) {
     handler: createStudent,
   });
 
+  fastify.get('/students/export', {
+    schema: {
+      response: {
+        200: exportStudentResponseSchema,
+      },
+    },
+    handler: exportStudents,
+  });
+
   fastify.patch('/students/:id', {
     schema: {
       params: studentIdParamSchema,
@@ -57,6 +72,41 @@ async function studentRoutes(fastify) {
       },
     },
     handler: deleteStudent,
+  });
+
+  fastify.get('/students/:id', {
+    schema: {
+      params: studentIdParamSchema,
+      response: {
+        200: studentResponseSchema,
+        404: errorResponseSchema,
+      },
+    },
+    handler: getStudentById,
+  });
+
+  fastify.post('/students/import', {
+    schema: {
+      consumes: ['multipart/form-data'],
+      response: {
+        201: importStudentResponseSchema,
+        400: errorResponseSchema,
+      },
+    },
+    handler: importStudents,
+  });
+
+  fastify.post('/students/:id/image', {
+    schema: {
+      params: studentIdParamSchema,
+      consumes: ['multipart/form-data'],
+      response: {
+        200: studentResponseSchema,
+        400: errorResponseSchema,
+        404: errorResponseSchema,
+      },
+    },
+    handler: uploadStudentImage,
   });
 }
 

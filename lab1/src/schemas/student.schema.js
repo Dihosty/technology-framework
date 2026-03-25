@@ -1,6 +1,6 @@
 const studentSchema = {
   type: 'object',
-  required: ['id', 'name', 'grades', 'course'],
+  required: ['id', 'name', 'grades', 'course', 'email', 'image'],
   properties: {
     id: { type: 'integer', minimum: 1 },
     name: { type: 'string', minLength: 1, maxLength: 50 },
@@ -10,6 +10,10 @@ const studentSchema = {
       items: { type: 'integer', minimum: 1, maximum: 5 },
     },
     course: { type: 'integer', minimum: 1, maximum: 5 },
+    email: { type: 'string' },
+    image: {
+      anyOf: [{ type: 'string', minLength: 1 }, { type: 'null' }],
+    },
   },
   additionalProperties: false,
 };
@@ -23,7 +27,7 @@ const studentResponseSchema = studentSchema;
 
 const createStudentBodySchema = {
   type: 'object',
-  required: ['name', 'grades', 'course'],
+  required: ['name', 'grades', 'course', 'email'],
   properties: {
     name: { type: 'string', minLength: 1, maxLength: 50 },
     grades: {
@@ -32,6 +36,10 @@ const createStudentBodySchema = {
       items: { type: 'integer', minimum: 1, maximum: 5 },
     },
     course: { type: 'integer', minimum: 1, maximum: 5 },
+    email: { type: 'string' },
+    image: {
+      anyOf: [{ type: 'string', minLength: 1 }, { type: 'null' }],
+    },
   },
   additionalProperties: false,
 };
@@ -47,6 +55,10 @@ const updateStudentBodySchema = {
       items: { type: 'integer', minimum: 1, maximum: 5 },
     },
     course: { type: 'integer', minimum: 1, maximum: 5 },
+    email: { type: 'string' },
+    image: {
+      anyOf: [{ type: 'string', minLength: 1 }, { type: 'null' }],
+    },
   },
   additionalProperties: false,
 };
@@ -77,6 +89,30 @@ const deleteStudentResponseSchema = {
   additionalProperties: false,
 };
 
+const importStudentResponseSchema = {
+  type: 'object',
+  required: ['imported', 'rejectedCount', 'rejected'],
+  properties: {
+    imported: { type: 'integer', minimum: 0 },
+    rejectedCount: { type: 'integer', minimum: 0 },
+    rejected: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['row', 'reason'],
+        properties: {
+          row: { type: 'integer', minimum: 1 },
+          reason: { type: 'string', minLength: 1 },
+        },
+        additionalProperties: false,
+      },
+    },
+  },
+  additionalProperties: false,
+};
+
+const exportStudentResponseSchema = { type: 'string' };
+
 const errorResponseSchema = {
   type: 'object',
   properties: {
@@ -96,5 +132,7 @@ export {
   studentListResponseSchema,
   studentResponseSchema,
   deleteStudentResponseSchema,
+  importStudentResponseSchema,
+  exportStudentResponseSchema,
   errorResponseSchema,
 };

@@ -1,25 +1,25 @@
 import * as studentRepository from '#data/studentRepository';
 
-function getAllStudents(course = null) {
+async function getAllStudents(course = null) {
   if (course) {
     return studentRepository.findByCourse(Number(course));
   }
   return studentRepository.findAll();
 }
 
-function getStudentById(id) {
+async function getStudentById(id) {
   return studentRepository.findById(id);
 }
 
-function createStudent(studentData) {
+async function createStudent(studentData) {
   return studentRepository.create(studentData);
 }
 
-function updateStudent(id, updates) {
+async function updateStudent(id, updates) {
   return studentRepository.update(id, updates);
 }
 
-function deleteStudent(id) {
+async function deleteStudent(id) {
   return studentRepository.remove(id);
 }
 

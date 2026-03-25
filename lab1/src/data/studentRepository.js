@@ -1,39 +1,108 @@
-let students = [{ id: 1, name: 'Ivan', grades: [5, 4, 5], course: 2 }];
+import path from 'path';
+import {
+  mkDir,
+  readJson,
+  writeJson,
+  delFile,
+  listJson,
+} from '#utils/fileSystem';
+import { StudentModel } from '#models/student.model';
 
-function findAll() {
-  return [...students];
+const studentsDir = path.join(process.cwd(), 'data', 'students');
+
+async function findAll() {
+  const files = await listJson(studentsDir);
+  const students = await Promise.all(
+    files.map(async (fileName) => {
+      const filePath = path.join(studentsDir, fileName);
+      return readJson(filePath);
+    }),
+  );
+
+  return students
+    .filter(Boolean)
+    .sort((a, b) => Number(a.id || 0) - Number(b.id || 0));
 }
 
-function findById(id) {
-  return students.find((s) => s.id === id) || null;
+async function findById(id) {
+  await mkDir(studentsDir);
+  const filePath = path.join(studentsDir, `${id}.json`);
+  return readJson(filePath);
 }
 
-function findByCourse(course) {
-  return students.filter((s) => s.course === course);
+async function findByCourse(course) {
+  const students = await findAll();
+  return students.filter((student) => student.course === course);
 }
 
-function create(studentData) {
-  const newStudent = {
-    id: students.length > 0 ? Math.max(...students.map((s) => s.id)) + 1 : 1,
-    ...studentData,
+function makeStudent(data, id) {
+  return {
+    ...StudentModel,
+    ...data,
+    id,
   };
-  students.push(newStudent);
+}
+
+async function getNextId() {
+  const students = await findAll();
+  if (students.length === 0) {
+    return 1;
+  }
+
+  const maxId = students.reduce(
+    (acc, student) => Math.max(acc, Number(student.id) || 0),
+    0,
+  );
+
+  return maxId + 1;
+}
+
+async function create(studentData) {
+  await mkDir(studentsDir);
+
+  const id = await getNextId();
+  const newStudent = makeStudent(studentData, id);
+
+  const filePath = path.join(studentsDir, `${id}.json`);
+  await writeJson(filePath, newStudent);
+
   return newStudent;
 }
 
-function update(id, updates) {
-  const student = findById(id);
-  if (!student) {
+async function update(id, updates) {
+  await mkDir(studentsDir);
+
+  const existing = await findById(id);
+  if (!existing) {
     return null;
   }
-  Object.assign(student, updates);
-  return student;
+
+  const updated = {
+    ...existing,
+    ...updates,
+    id: existing.id,
+  };
+
+  const filePath = path.join(studentsDir, `${id}.json`);
+  await writeJson(filePath, updated);
+
+  return updated;
 }
 
-function remove(id) {
-  const initialLength = students.length;
-  students = students.filter((s) => s.id !== id);
-  return students.length < initialLength;
+async function remove(id) {
+  await mkDir(studentsDir);
+
+  const filePath = path.join(studentsDir, `${id}.json`);
+  return delFile(filePath);
 }
 
-export { findAll, findById, findByCourse, create, update, remove };
+export {
+  studentsDir,
+  makeStudent,
+  findAll,
+  findById,
+  findByCourse,
+  create,
+  update,
+  remove,
+};
