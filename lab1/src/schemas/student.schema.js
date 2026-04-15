@@ -23,7 +23,50 @@ const studentListResponseSchema = {
   items: studentSchema,
 };
 
+const paginatedStudentListResponseSchema = {
+  type: 'object',
+  required: ['data', 'total', 'page', 'limit', 'totalPages'],
+  properties: {
+    data: studentListResponseSchema,
+    total: { type: 'integer', minimum: 0 },
+    page: { type: 'integer', minimum: 1 },
+    limit: { type: 'integer', minimum: 1 },
+    totalPages: { type: 'integer', minimum: 0 },
+  },
+  additionalProperties: false,
+};
+
 const studentResponseSchema = studentSchema;
+
+const studentCourseDetailsSchema = {
+  type: 'object',
+  nullable: true,
+  required: ['id', 'name', 'credits'],
+  properties: {
+    id: { type: 'integer', minimum: 1 },
+    name: { type: 'string' },
+    credits: { type: 'integer', minimum: 0 },
+  },
+  additionalProperties: true,
+};
+
+const studentDetailsResponseSchema = {
+  type: 'object',
+  required: [
+    'id',
+    'name',
+    'grades',
+    'course',
+    'email',
+    'image',
+    'courseDetails',
+  ],
+  properties: {
+    ...studentSchema.properties,
+    courseDetails: studentCourseDetailsSchema,
+  },
+  additionalProperties: false,
+};
 
 const createStudentBodySchema = {
   type: 'object',
@@ -130,7 +173,9 @@ export {
   updateStudentBodySchema,
   studentIdParamSchema,
   studentListResponseSchema,
+  paginatedStudentListResponseSchema,
   studentResponseSchema,
+  studentDetailsResponseSchema,
   deleteStudentResponseSchema,
   importStudentResponseSchema,
   exportStudentResponseSchema,

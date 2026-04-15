@@ -26,6 +26,12 @@ const configSchema = {
       type: 'string',
       minLength: 1,
     },
+    GITHUB_TOKEN: {
+      type: 'string',
+      minLength: 1,
+      nullable: true,
+      default: null,
+    },
   },
 };
 

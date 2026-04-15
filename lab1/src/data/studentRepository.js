@@ -35,6 +35,21 @@ async function findByCourse(course) {
   return students.filter((student) => student.course === course);
 }
 
+async function findPage(page = 1, limit = 10) {
+  const students = await findAll();
+  const total = students.length;
+  const totalPages = total === 0 ? 0 : Math.ceil(total / limit);
+  const offset = (page - 1) * limit;
+
+  return {
+    data: students.slice(offset, offset + limit),
+    total,
+    page,
+    limit,
+    totalPages,
+  };
+}
+
 function makeStudent(data, id) {
   return {
     ...StudentModel,
@@ -102,6 +117,7 @@ export {
   findAll,
   findById,
   findByCourse,
+  findPage,
   create,
   update,
   remove,

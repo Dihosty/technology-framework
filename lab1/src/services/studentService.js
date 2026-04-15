@@ -7,6 +7,10 @@ async function getAllStudents(course = null) {
   return studentRepository.findAll();
 }
 
+async function getStudentsPage(page = 1, limit = 10) {
+  return studentRepository.findPage(page, limit);
+}
+
 async function getStudentById(id) {
   return studentRepository.findById(id);
 }
@@ -25,6 +29,7 @@ async function deleteStudent(id) {
 
 export {
   getAllStudents,
+  getStudentsPage,
   getStudentById,
   createStudent,
   updateStudent,

@@ -1,6 +1,7 @@
 import {
   getStudents,
   getStudentById,
+  getStudentDetails,
   createStudent,
   updateStudent,
   deleteStudent,
@@ -15,6 +16,7 @@ import {
   studentIdParamSchema,
   studentListResponseSchema,
   studentResponseSchema,
+  studentDetailsResponseSchema,
   deleteStudentResponseSchema,
   importStudentResponseSchema,
   exportStudentResponseSchema,
@@ -83,6 +85,17 @@ async function studentRoutes(fastify) {
       },
     },
     handler: getStudentById,
+  });
+
+  fastify.get('/students/:id/details', {
+    schema: {
+      params: studentIdParamSchema,
+      response: {
+        200: studentDetailsResponseSchema,
+        404: errorResponseSchema,
+      },
+    },
+    handler: getStudentDetails,
   });
 
   fastify.post('/students/import', {

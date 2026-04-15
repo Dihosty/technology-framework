@@ -3,6 +3,9 @@ import path from 'path';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import multipart from '@fastify/multipart';
+import rateLimit from '@fastify/rate-limit';
+import swagger from '@fastify/swagger';
+import swaggerUi from '@fastify/swagger-ui';
 import sensible from '@fastify/sensible';
 import fastifyStatic from '@fastify/static';
 import { loadConfig } from '#config';
@@ -38,6 +41,22 @@ await fastify.register(cors, {
   methods: ['GET', 'POST', 'PATCH', 'DELETE'],
 });
 await fastify.register(helmet, { global: true });
+await fastify.register(rateLimit, {
+  max: 100,
+  timeWindow: '1 minute',
+});
+await fastify.register(swagger, {
+  openapi: {
+    info: {
+      title: 'Students API',
+      description: 'API documentation for the students project',
+      version: '1.0.0',
+    },
+  },
+});
+await fastify.register(swaggerUi, {
+  routePrefix: '/docs',
+});
 await fastify.register(multipart, {
   limits: {
     fileSize: 5 * 1024 * 1024,
@@ -139,6 +158,11 @@ try {
       '%d',
       config.PORT,
     ),
+  );
+  fastify.log.info(
+    messages.DOCS_AVAILABLE.replace('%s', config.HOSTNAME)
+      .replace('%d', config.PORT)
+      .replace('%s', '/docs'),
   );
 } catch (err) {
   fastify.log.error({ err }, messages.STARTUP_ERROR);

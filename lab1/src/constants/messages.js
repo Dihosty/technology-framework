@@ -13,3 +13,4 @@ export const SHUTDOWN_ERROR = 'Shutdown error:';
 export const UNCAUGHT_EXCEPTION = 'Uncaught Exception:';
 export const UNHANDLED_REJECTION = 'Unhandled Rejection:';
 export const STARTUP_ERROR = 'Startup error:';
+export const DOCS_AVAILABLE = 'API documentation available at http://%s:%d%s';

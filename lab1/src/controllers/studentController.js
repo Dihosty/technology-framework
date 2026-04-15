@@ -4,6 +4,7 @@ import Ajv from 'ajv';
 import { parse as parseCsv } from 'csv-parse/sync';
 import { stringify } from 'csv-stringify/sync';
 import * as studentService from '#services/studentService';
+import { getCourseDetails } from '#services/studentDetailsService';
 import * as messages from '#constants/messages';
 import { createStudentBodySchema } from '#schemas/student.schema';
 import { mkDir } from '#utils/fileSystem';
@@ -98,6 +99,17 @@ async function getStudents(request) {
   return students.map((student) => addImageUrl(request, student));
 }
 
+async function getStudentsPaged(request) {
+  const page = Number(request.query.page || 1);
+  const limit = Number(request.query.limit || 10);
+  const result = await studentService.getStudentsPage(page, limit);
+
+  return {
+    ...result,
+    data: result.data.map((student) => addImageUrl(request, student)),
+  };
+}
+
 async function createStudent(request, reply) {
   const newStudent = await studentService.createStudent(request.body);
   reply.code(201);
@@ -113,6 +125,22 @@ async function getStudentById(request, reply) {
   }
 
   return addImageUrl(request, student);
+}
+
+async function getStudentDetails(request, reply) {
+  const id = request.params.id;
+
+  const student = await studentService.getStudentById(id);
+  if (!student) {
+    return reply.notFound(messages.NOT_FOUND);
+  }
+
+  const courseDetails = await getCourseDetails(student.course);
+
+  return addImageUrl(request, {
+    ...student,
+    courseDetails,
+  });
 }
 
 async function updateStudent(request, reply) {
@@ -269,7 +297,9 @@ async function uploadStudentImage(request, reply) {
 
 export {
   getStudents,
+  getStudentsPaged,
   getStudentById,
+  getStudentDetails,
   createStudent,
   updateStudent,
   deleteStudent,
