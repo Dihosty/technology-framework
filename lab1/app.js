@@ -13,8 +13,8 @@ import { loadConfig } from '#config';
 import routes from '#routes';
 import * as messages from '#constants/messages';
 import { backup } from '#utils/backup';
-import { checkVersion } from '#migrations/migrate';
 import { mkDir } from '#utils/fileSystem';
+import mongoPlugin from './db/mongo.js';
 
 const config = await loadConfig();
 
@@ -81,6 +81,7 @@ await fastify.register(fastifyStatic, {
   prefix: '/',
 });
 await fastify.register(websocket);
+await fastify.register(mongoPlugin);
 
 fastify.addHook('onClose', async (instance) => {
   instance.log.info(messages.SHUTDOWN_SUCCESS);
@@ -104,26 +105,12 @@ fastify.setErrorHandler((error, request, reply) => {
 await fastify.register(routes);
 
 try {
-  const backupInfo = await backup();
+  const backupInfo = await backup(fastify.db);
   fastify.log.info(
     `Backup at ${backupInfo.backupFile}, files copied: ${backupInfo.copiedFiles}`,
   );
 } catch (error) {
   fastify.log.warn({ err: error }, 'Backup failed Server continue');
-}
-
-try {
-  const versionInfo = await checkVersion();
-  if (versionInfo.changed) {
-    fastify.log.warn(
-      'Data schema changed. Run "npm run migrate" to update existing files.',
-    );
-  }
-} catch (error) {
-  fastify.log.warn(
-    { err: error },
-    'Schema version check failed. Server continue',
-  );
 }
 
 async function gracefulShutdown(signal) {

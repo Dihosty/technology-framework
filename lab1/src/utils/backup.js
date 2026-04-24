@@ -4,9 +4,9 @@ import path from 'path';
 import { Readable } from 'stream';
 import { pipeline } from 'stream/promises';
 import { createGzip } from 'zlib';
-import { mkDir, listJson } from '#utils/fileSystem';
+import { mkDir } from '#utils/fileSystem';
+import { createStudentRepository } from '#data/studentRepository';
 
-const studentsDir = path.join(process.cwd(), 'data', 'students');
 const backupsDir = path.join(process.cwd(), 'data', 'backups');
 
 function toTimestamp(date = new Date()) {
@@ -15,16 +15,9 @@ function toTimestamp(date = new Date()) {
   return `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}_${twoDigits(date.getHours())}-${twoDigits(date.getMinutes())}-${twoDigits(date.getSeconds())}`;
 }
 
-async function* mergeStudentFiles(studentFiles) {
-  for (const fileName of studentFiles) {
-    const sourcePath = path.join(studentsDir, fileName);
-    const sourceStream = fs.createReadStream(sourcePath, { encoding: 'utf-8' });
-
-    for await (const chunk of sourceStream) {
-      yield chunk;
-    }
-
-    yield '\n';
+async function* stringifyStudents(students) {
+  for (const student of students) {
+    yield `${JSON.stringify(student)}\n`;
   }
 }
 
@@ -60,27 +53,24 @@ async function removeOldBackups(max = 5) {
   );
 }
 
-async function backup(max = 5) {
-  await mkDir(studentsDir);
+async function backup(db, max = 5) {
   await mkDir(backupsDir);
 
-  const studentFiles = await listJson(studentsDir);
-  studentFiles.sort(
-    (a, b) => Number(a.replace('.json', '')) - Number(b.replace('.json', '')),
-  );
+  const repository = createStudentRepository(db);
+  const students = await repository.findAll();
 
   const stamp = toTimestamp();
   const backupFile = path.join(backupsDir, `${stamp}.gz`);
 
   await pipeline(
-    Readable.from(mergeStudentFiles(studentFiles)),
+    Readable.from(stringifyStudents(students)),
     createGzip(),
     fs.createWriteStream(backupFile),
   );
 
   await removeOldBackups(max);
 
-  return { backupFile, copiedFiles: studentFiles.length };
+  return { backupFile, copiedFiles: students.length };
 }
 
-export { backup, studentsDir, backupsDir };
+export { backup, backupsDir };

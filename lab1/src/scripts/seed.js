@@ -1,6 +1,6 @@
-import path from 'path';
-import { StudentModel } from '#models/student.model';
-import { mkDir, rmDir, writeJson } from '#utils/fileSystem';
+import mongoose from 'mongoose';
+import { loadConfig } from '#config';
+import { getStudentModel } from '../../db/models/student.js';
 
 const seedStudents = [
   {
@@ -26,24 +26,41 @@ const seedStudents = [
   },
 ];
 
-const studentsDir = path.join(process.cwd(), 'data', 'students');
-
 async function seed() {
-  await rmDir(studentsDir);
-  await mkDir(studentsDir);
+  const force = process.argv.includes('--force');
+  const config = await loadConfig();
+  const connection = await mongoose
+    .createConnection(config.MONGO_URL, {
+      dbName: config.MONGO_DB_NAME,
+    })
+    .asPromise();
 
-  for (const student of seedStudents) {
-    const normalized = {
-      ...StudentModel,
+  try {
+    const Student = getStudentModel(connection);
+
+    if (force) {
+      await Student.deleteMany({});
+    }
+
+    const count = await Student.countDocuments();
+    if (count > 0) {
+      console.log(`Seed skipped. Database already has ${count} students.`);
+      return;
+    }
+
+    const documents = seedStudents.map(({ id, ...student }) => ({
+      _id: id,
       ...student,
-      id: student.id,
-    };
+      image: student.image ?? null,
+    }));
 
-    const filePath = path.join(studentsDir, `${student.id}.json`);
-    await writeJson(filePath, normalized);
+    await Student.insertMany(documents, { ordered: true });
+
+    const insertedCount = await Student.countDocuments();
+    console.log(`Seed completed. Total students: ${insertedCount}.`);
+  } finally {
+    await connection.close();
   }
-
-  console.log(`Seed completed. Total students: ${seedStudents.length}.`);
 }
 
 seed().catch((error) => {

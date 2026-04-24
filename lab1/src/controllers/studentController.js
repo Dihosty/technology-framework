@@ -4,12 +4,12 @@ import { Readable } from 'stream';
 import Ajv from 'ajv';
 import { parse as parseCsv } from 'csv-parse/sync';
 import { stringify as stringifyCsvStream } from 'csv-stringify';
-import * as studentService from '#services/studentService';
-import * as studentRepository from '#data/studentRepository';
+import { createStudentService } from '#services/studentService';
+import { createStudentRepository } from '#data/studentRepository';
 import { getCourseDetails } from '#services/studentDetailsService';
 import * as messages from '#constants/messages';
 import { createStudentBodySchema } from '#schemas/student.schema';
-import { mkDir, listJson, readJson } from '#utils/fileSystem';
+import { mkDir } from '#utils/fileSystem';
 import { addImageUrl } from '#utils/imageUrl';
 import { StudentAvgGradeTransform } from '../transforms/studentAvgGradeTransform.js';
 import { NdjsonStringifyTransform } from '../transforms/ndjsonStringifyTransform.js';
@@ -98,26 +98,18 @@ function err(errors = []) {
     .join('; ');
 }
 
-function sortByFileId(a, b) {
-  const aId = Number(String(a).replace(/\.json$/i, ''));
-  const bId = Number(String(b).replace(/\.json$/i, ''));
-  return aId - bId;
+function getStudentService(request) {
+  const repository = createStudentRepository(request.server.db);
+  return createStudentService(repository);
 }
 
-function createStudentsStream(mapper = (student) => student) {
+function createStudentsStream(request, mapper = (student) => student) {
   return Readable.from(
     (async function* readStudents() {
-      const files = await listJson(studentRepository.studentsDir);
-      files.sort(sortByFileId);
+      const service = getStudentService(request);
+      const students = await service.getAllStudents();
 
-      for (const file of files) {
-        const student = await readJson(
-          path.join(studentRepository.studentsDir, file),
-        );
-        if (!student) {
-          continue;
-        }
-
+      for (const student of students) {
         yield mapper(student);
       }
     })(),
@@ -127,14 +119,14 @@ function createStudentsStream(mapper = (student) => student) {
 
 async function getStudents(request) {
   const course = request.query.course;
-  const students = await studentService.getAllStudents(course);
+  const students = await getStudentService(request).getAllStudents(course);
   return students.map((student) => addImageUrl(request, student));
 }
 
 async function getStudentsPaged(request) {
   const page = Number(request.query.page || 1);
   const limit = Number(request.query.limit || 10);
-  const result = await studentService.getStudentsPage(page, limit);
+  const result = await getStudentService(request).getStudentsPage(page, limit);
 
   return {
     ...result,
@@ -143,7 +135,9 @@ async function getStudentsPaged(request) {
 }
 
 async function createStudent(request, reply) {
-  const newStudent = await studentService.createStudent(request.body);
+  const newStudent = await getStudentService(request).createStudent(
+    request.body,
+  );
   studentEvents.emit('student:created', addImageUrl(request, newStudent));
   reply.code(201);
   return addImageUrl(request, newStudent);
@@ -152,7 +146,7 @@ async function createStudent(request, reply) {
 async function getStudentById(request, reply) {
   const id = request.params.id;
 
-  const student = await studentService.getStudentById(id);
+  const student = await getStudentService(request).getStudentById(id);
   if (!student) {
     return reply.notFound(messages.NOT_FOUND);
   }
@@ -163,7 +157,7 @@ async function getStudentById(request, reply) {
 async function getStudentDetails(request, reply) {
   const id = request.params.id;
 
-  const student = await studentService.getStudentById(id);
+  const student = await getStudentService(request).getStudentById(id);
   if (!student) {
     return reply.notFound(messages.NOT_FOUND);
   }
@@ -179,19 +173,22 @@ async function getStudentDetails(request, reply) {
 async function updateStudent(request, reply) {
   const id = request.params.id;
 
-  const student = await studentService.getStudentById(id);
+  const student = await getStudentService(request).getStudentById(id);
   if (!student) {
     return reply.notFound(messages.NOT_FOUND);
   }
 
-  const updatedStudent = await studentService.updateStudent(id, request.body);
+  const updatedStudent = await getStudentService(request).updateStudent(
+    id,
+    request.body,
+  );
   studentEvents.emit('student:updated', addImageUrl(request, updatedStudent));
   return addImageUrl(request, updatedStudent);
 }
 
 async function deleteStudent(request, reply) {
   const id = request.params.id;
-  const deleted = await studentService.deleteStudent(id);
+  const deleted = await getStudentService(request).deleteStudent(id);
 
   if (!deleted) {
     return reply.notFound(messages.NOT_FOUND);
@@ -205,7 +202,7 @@ async function deleteStudent(request, reply) {
 async function exportStudents(request, reply) {
   const transform = request.query.transform === true;
 
-  let sourceStream = createStudentsStream();
+  let sourceStream = createStudentsStream(request);
   if (transform) {
     sourceStream = sourceStream.pipe(new StudentAvgGradeTransform());
   }
@@ -234,7 +231,7 @@ async function exportStudents(request, reply) {
 async function streamStudents(request, reply) {
   reply.type('application/x-ndjson');
 
-  const sourceStream = createStudentsStream((student) =>
+  const sourceStream = createStudentsStream(request, (student) =>
     addImageUrl(request, student),
   );
 
@@ -300,7 +297,7 @@ async function importStudents(request, reply) {
       continue;
     }
 
-    await studentService.createStudent(payload);
+    await getStudentService(request).createStudent(payload);
     imported += 1;
   }
 
@@ -314,7 +311,7 @@ async function importStudents(request, reply) {
 
 async function uploadStudentImage(request, reply) {
   const id = request.params.id;
-  const student = await studentService.getStudentById(id);
+  const student = await getStudentService(request).getStudentById(id);
 
   if (!student) {
     return reply.notFound(messages.NOT_FOUND);
@@ -343,7 +340,7 @@ async function uploadStudentImage(request, reply) {
   await fs.writeFile(filePath, buffer);
 
   const relativeImagePath = `/${id}/${fileName}`;
-  const updated = await studentService.updateStudent(id, {
+  const updated = await getStudentService(request).updateStudent(id, {
     image: relativeImagePath,
   });
 

@@ -1,4 +1,5 @@
-import * as studentService from '#services/studentService';
+import { createStudentService } from '#services/studentService';
+import { createStudentRepository } from '#data/studentRepository';
 import { studentEvents } from '#utils/events';
 import { addImageUrl } from '#utils/imageUrl';
 
@@ -33,6 +34,8 @@ async function studentWsRoutes(fastify) {
   fastify.get('/students/ws', { websocket: true }, async (socket, request) => {
     clients.add(socket);
 
+    const repository = createStudentRepository(request.server.db);
+    const studentService = createStudentService(repository);
     const students = await studentService.getAllStudents();
     socket.send(
       JSON.stringify({

@@ -1,6 +1,14 @@
 const configSchema = {
   type: 'object',
-  required: ['PORT', 'HOSTNAME', 'NODE_ENV', 'ADMIN_API_KEY', 'CORS_ORIGIN'],
+  required: [
+    'PORT',
+    'HOSTNAME',
+    'NODE_ENV',
+    'ADMIN_API_KEY',
+    'CORS_ORIGIN',
+    'MONGO_URL',
+    'MONGO_DB_NAME',
+  ],
   properties: {
     PORT: {
       type: 'number',
@@ -31,6 +39,14 @@ const configSchema = {
       minLength: 1,
       nullable: true,
       default: null,
+    },
+    MONGO_URL: {
+      type: 'string',
+      minLength: 1,
+    },
+    MONGO_DB_NAME: {
+      type: 'string',
+      minLength: 1,
     },
   },
 };
