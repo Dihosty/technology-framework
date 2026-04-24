@@ -1,14 +1,19 @@
 import fs from 'fs/promises';
 import path from 'path';
+import { Readable } from 'stream';
 import Ajv from 'ajv';
 import { parse as parseCsv } from 'csv-parse/sync';
-import { stringify } from 'csv-stringify/sync';
+import { stringify as stringifyCsvStream } from 'csv-stringify';
 import * as studentService from '#services/studentService';
+import * as studentRepository from '#data/studentRepository';
 import { getCourseDetails } from '#services/studentDetailsService';
 import * as messages from '#constants/messages';
 import { createStudentBodySchema } from '#schemas/student.schema';
-import { mkDir } from '#utils/fileSystem';
+import { mkDir, listJson, readJson } from '#utils/fileSystem';
 import { addImageUrl } from '#utils/imageUrl';
+import { StudentAvgGradeTransform } from '../transforms/studentAvgGradeTransform.js';
+import { NdjsonStringifyTransform } from '../transforms/ndjsonStringifyTransform.js';
+import { studentEvents } from '#utils/events';
 
 const ajv = new Ajv({ allErrors: true, removeAdditional: false });
 const checkStudent = ajv.compile(createStudentBodySchema);
@@ -93,6 +98,33 @@ function err(errors = []) {
     .join('; ');
 }
 
+function sortByFileId(a, b) {
+  const aId = Number(String(a).replace(/\.json$/i, ''));
+  const bId = Number(String(b).replace(/\.json$/i, ''));
+  return aId - bId;
+}
+
+function createStudentsStream(mapper = (student) => student) {
+  return Readable.from(
+    (async function* readStudents() {
+      const files = await listJson(studentRepository.studentsDir);
+      files.sort(sortByFileId);
+
+      for (const file of files) {
+        const student = await readJson(
+          path.join(studentRepository.studentsDir, file),
+        );
+        if (!student) {
+          continue;
+        }
+
+        yield mapper(student);
+      }
+    })(),
+    { objectMode: true },
+  );
+}
+
 async function getStudents(request) {
   const course = request.query.course;
   const students = await studentService.getAllStudents(course);
@@ -112,6 +144,7 @@ async function getStudentsPaged(request) {
 
 async function createStudent(request, reply) {
   const newStudent = await studentService.createStudent(request.body);
+  studentEvents.emit('student:created', addImageUrl(request, newStudent));
   reply.code(201);
   return addImageUrl(request, newStudent);
 }
@@ -152,6 +185,7 @@ async function updateStudent(request, reply) {
   }
 
   const updatedStudent = await studentService.updateStudent(id, request.body);
+  studentEvents.emit('student:updated', addImageUrl(request, updatedStudent));
   return addImageUrl(request, updatedStudent);
 }
 
@@ -163,15 +197,25 @@ async function deleteStudent(request, reply) {
     return reply.notFound(messages.NOT_FOUND);
   }
 
+  studentEvents.emit('student:deleted', Number(id));
+
   return { message: messages.STUDENT_REMOVED };
 }
 
-async function exportStudents(_request, reply) {
-  const students = await studentService.getAllStudents();
-  const csv = stringify(students, {
+async function exportStudents(request, reply) {
+  const transform = request.query.transform === true;
+
+  let sourceStream = createStudentsStream();
+  if (transform) {
+    sourceStream = sourceStream.pipe(new StudentAvgGradeTransform());
+  }
+
+  const csvStream = stringifyCsvStream({
     header: true,
     delimiter: ';',
-    columns: ['id', 'name', 'grades', 'course', 'email', 'image'],
+    columns: transform
+      ? ['id', 'name', 'avgGrade', 'course', 'email', 'image']
+      : ['id', 'name', 'grades', 'course', 'email', 'image'],
     cast: {
       object(value) {
         return JSON.stringify(value);
@@ -183,7 +227,18 @@ async function exportStudents(_request, reply) {
     'Content-Type': 'text/csv; charset=utf-8',
     'Content-Disposition': 'attachment; filename="export.csv"',
   });
-  return reply.send(csv);
+
+  return reply.send(sourceStream.pipe(csvStream));
+}
+
+async function streamStudents(request, reply) {
+  reply.type('application/x-ndjson');
+
+  const sourceStream = createStudentsStream((student) =>
+    addImageUrl(request, student),
+  );
+
+  return reply.send(sourceStream.pipe(new NdjsonStringifyTransform()));
 }
 
 async function importStudents(request, reply) {
@@ -304,6 +359,7 @@ export {
   updateStudent,
   deleteStudent,
   exportStudents,
+  streamStudents,
   importStudents,
   uploadStudentImage,
 };

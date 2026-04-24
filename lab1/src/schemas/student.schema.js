@@ -123,6 +123,14 @@ const getStudentsQuerySchema = {
   additionalProperties: false,
 };
 
+const exportStudentsQuerySchema = {
+  type: 'object',
+  properties: {
+    transform: { type: 'boolean', default: false },
+  },
+  additionalProperties: false,
+};
+
 const deleteStudentResponseSchema = {
   type: 'object',
   required: ['message'],
@@ -169,6 +177,7 @@ const errorResponseSchema = {
 
 export {
   getStudentsQuerySchema,
+  exportStudentsQuerySchema,
   createStudentBodySchema,
   updateStudentBodySchema,
   studentIdParamSchema,

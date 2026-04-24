@@ -21,6 +21,7 @@ async function healthRoutes(fastify) {
   fastify.get('/health/details', {
     onRequest: [verifyAdminApiKey],
     schema: {
+      security: [{ ApiKeyAuth: [] }],
       response: {
         200: healthDetailsResponseSchema,
       },

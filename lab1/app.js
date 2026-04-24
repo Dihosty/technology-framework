@@ -8,6 +8,7 @@ import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
 import sensible from '@fastify/sensible';
 import fastifyStatic from '@fastify/static';
+import websocket from '@fastify/websocket';
 import { loadConfig } from '#config';
 import routes from '#routes';
 import * as messages from '#constants/messages';
@@ -52,6 +53,15 @@ await fastify.register(swagger, {
       description: 'API documentation for the students project',
       version: '1.0.0',
     },
+    components: {
+      securitySchemes: {
+        ApiKeyAuth: {
+          type: 'apiKey',
+          in: 'header',
+          name: 'x-api-key',
+        },
+      },
+    },
   },
 });
 await fastify.register(swaggerUi, {
@@ -70,6 +80,7 @@ await fastify.register(fastifyStatic, {
   root: path.join(process.cwd(), 'uploads'),
   prefix: '/',
 });
+await fastify.register(websocket);
 
 fastify.addHook('onClose', async (instance) => {
   instance.log.info(messages.SHUTDOWN_SUCCESS);
@@ -95,7 +106,7 @@ await fastify.register(routes);
 try {
   const backupInfo = await backup();
   fastify.log.info(
-    `Backup at ${backupInfo.backupDir}, files copied: ${backupInfo.copiedFiles}`,
+    `Backup at ${backupInfo.backupFile}, files copied: ${backupInfo.copiedFiles}`,
   );
 } catch (error) {
   fastify.log.warn({ err: error }, 'Backup failed Server continue');

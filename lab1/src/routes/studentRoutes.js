@@ -6,11 +6,13 @@ import {
   updateStudent,
   deleteStudent,
   exportStudents,
+  streamStudents,
   importStudents,
   uploadStudentImage,
 } from '#controllers/studentController';
 import {
   getStudentsQuerySchema,
+  exportStudentsQuerySchema,
   createStudentBodySchema,
   updateStudentBodySchema,
   studentIdParamSchema,
@@ -46,11 +48,16 @@ async function studentRoutes(fastify) {
 
   fastify.get('/students/export', {
     schema: {
+      querystring: exportStudentsQuerySchema,
       response: {
         200: exportStudentResponseSchema,
       },
     },
     handler: exportStudents,
+  });
+
+  fastify.get('/students/stream', {
+    handler: streamStudents,
   });
 
   fastify.patch('/students/:id', {
